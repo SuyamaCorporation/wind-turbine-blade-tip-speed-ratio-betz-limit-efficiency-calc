@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>風力発電 翼端速度比・ベッツ限界 効率計算機</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+<div class="max-w-5xl mx-auto px-4 py-6">
+  <h1 class="text-2xl font-bold text-center mb-1 text-sky-400">🌬️ 風力発電 効率計算機</h1>
+  <p class="text-center text-gray-400 text-sm mb-6">翼端速度比（TSR）· ベッツ限界（59.3%）· 理論出力</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Inputs -->
+    <div class="bg-gray-800 rounded-xl p-5">
+      <h2 class="text-sm font-semibold text-sky-400 mb-4">パラメータ設定</h2>
+
+      <div class="mb-4">
+        <div class="flex justify-between items-center mb-1">
+          <label class="text-sm text-gray-300">ロータ径</label>
+          <span class="text-sky-400 font-mono font-bold" id="diamVal">30</span><span class="text-gray-400 text-xs ml-1">m</span>
+        </div>
+        <input type="range" id="diam" min="1" max="200" value="30" step="1" class="w-full accent-sky-500" oninput="updateCalc()" aria-label="ロータ径">
+      </div>
+
+      <div class="mb-4">
+        <div class="flex justify-between items-center mb-1">
+          <label class="text-sm text-gray-300">風速</label>
+          <span class="text-sky-400 font-mono font-bold" id="windVal">10</span><span class="text-gray-400 text-xs ml-1">m/s</span>
+        </div>
+        <input type="range" id="wind" min="1" max="30" value="10" step="0.5" class="w-full accent-sky-500" oninput="updateCalc()" aria-label="風速">
+      </div>
+
+      <div class="mb-4">
+        <div class="flex justify-between items-center mb-1">
+          <label class="text-sm text-gray-300">回転数</label>
+          <span class="text-sky-400 font-mono font-bold" id="rpmVal">20</span><span class="text-gray-400 text-xs ml-1">RPM</span>
+        </div>
+        <input type="range" id="rpm" min="1" max="200" value="20" step="1" class="w-full accent-sky-500" oninput="updateCalc()" aria-label="回転数">
+      </div>
+
+      <div class="mb-4">
+        <label class="text-sm text-gray-300 block mb-1">出力係数 Cp（実際の変換効率）</label>
+        <div class="flex gap-2 items-center">
+          <input type="range" id="cpSlider" min="0.1" max="0.593" value="0.4" step="0.01" class="flex-1 accent-green-500" oninput="updateCalc()" aria-label="出力係数Cp">
+          <span class="text-green-400 font-mono font-bold w-12 text-right" id="cpVal">0.40</span>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="text-sm text-gray-300 block mb-1">設置標高（空気密度補正）</label>
+        <select id="altitude" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-sky-400" onchange="updateCalc()">
+          <option value="1.225">海面（標高0m）: 1.225 kg/m³</option>
+          <option value="1.112">標高1000m: 1.112 kg/m³</option>
+          <option value="1.007">標高2000m: 1.007 kg/m³</option>
+          <option value="0.909">標高3000m: 0.909 kg/m³</option>
+          <option value="0.819">標高4000m: 0.819 kg/m³</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="space-y-4">
+      <div class="bg-gray-800 rounded-xl p-5">
+        <h2 class="text-sm font-semibold text-green-400 mb-4">計算結果</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-gray-700 rounded-lg p-3">
+            <div class="text-xs text-gray-400 mb-1">翼端速度比（TSR）</div>
+            <div id="res-tsr" class="text-2xl font-bold text-sky-400 font-mono">-</div>
+          </div>
+          <div class="bg-gray-700 rounded-lg p-3">
+            <div class="text-xs text-gray-400 mb-1">翼端速度</div>
+            <div id="res-tipspeed" class="text-2xl font-bold text-blue-400 font-mono">-</div>
+            <div class="text-xs text-gray-500">m/s</div>
+          </div>
+          <div class="bg-gray-700 rounded-lg p-3">
+            <div class="text-xs text-gray-400 mb-1">ベッツ限界との比</div>
+            <div id="res-betz" class="text-2xl font-bold text-yellow-400 font-mono">-</div>
+          </div>
+          <div class="bg-gray-700 rounded-lg p-3">
+            <div class="text-xs text-gray-400 mb-1">出力係数 Cp</div>
+            <div id="res-cp" class="text-2xl font-bold text-green-400 font-mono">-</div>
+          </div>
+          <div class="bg-gray-700 rounded-lg p-3 col-span-2">
+            <div class="text-xs text-gray-400 mb-1">理論最大出力（ベッツ限界）</div>
+            <div id="res-pbetz" class="text-2xl font-bold text-purple-400 font-mono">-</div>
+          </div>
+          <div class="bg-gray-700 rounded-lg p-3 col-span-2">
+            <div class="text-xs text-gray-400 mb-1">実効出力（Cp適用後）</div>
+            <div id="res-preal" class="text-3xl font-bold text-green-400 font-mono">-</div>
+          </div>
+        </div>
+
+        <div class="mt-3 p-3 bg-gray-700 rounded-lg">
+          <div class="text-xs text-gray-400 mb-1">推奨ブレード枚数の目安（TSRから）</div>
+          <div id="res-blades" class="text-sm font-semibold text-orange-400"></div>
+        </div>
+      </div>
+
+      <!-- Cp vs TSR Legend -->
+      <div class="bg-gray-800 rounded-xl p-4">
+        <h2 class="text-xs font-semibold text-gray-300 mb-2">Cp vs TSR 曲線（理論）</h2>
+        <canvas id="betzChart" width="400" height="180" class="w-full" aria-label="ベッツ限界グラフ"></canvas>
+        <div class="flex gap-4 text-xs mt-2 justify-center">
+          <span class="text-red-400">— ベッツ限界(0.593)</span>
+          <span class="text-sky-400">— 実典型Cp</span>
+          <span class="text-yellow-400">● 現在の設定</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formula Explanation -->
+  <div class="mt-6 bg-gray-800 rounded-xl p-4">
+    <h2 class="text-sm font-semibold text-gray-300 mb-3">📐 計算式</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="bg-gray-700 rounded-lg p-3">
+        <div class="text-sky-400 font-semibold mb-1">翼端速度比 TSR</div>
+        <div class="font-mono text-white">λ = (π × D × n) / (60 × v)</div>
+        <div class="text-gray-400 mt-1">D:ロータ径, n:RPM, v:風速</div>
+      </div>
+      <div class="bg-gray-700 rounded-lg p-3">
+        <div class="text-purple-400 font-semibold mb-1">ベッツ限界出力</div>
+        <div class="font-mono text-white">P_betz = 0.593 × ½ρAv³</div>
+        <div class="text-gray-400 mt-1">ρ:空気密度, A:swept area</div>
+      </div>
+      <div class="bg-gray-700 rounded-lg p-3">
+        <div class="text-green-400 font-semibold mb-1">実効出力</div>
+        <div class="font-mono text-white">P = Cp × ½ρAv³</div>
+        <div class="text-gray-400 mt-1">Cp ≤ 0.593（ベッツ限界）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateCalc(){
+  const D = parseFloat(document.getElementById('diam').value);
+  const v = parseFloat(document.getElementById('wind').value);
+  const n = parseFloat(document.getElementById('rpm').value);
+  const cp = parseFloat(document.getElementById('cpSlider').value);
+  const rho = parseFloat(document.getElementById('altitude').value);
+
+  document.getElementById('diamVal').textContent = D;
+  document.getElementById('windVal').textContent = v;
+  document.getElementById('rpmVal').textContent = n;
+  document.getElementById('cpVal').textContent = cp.toFixed(2);
+
+  // Calculations
+  const r = D/2;
+  const tipSpeed = (Math.PI * D * n) / 60;
+  const tsr = tipSpeed / v;
+  const A = Math.PI * r * r;
+  const pWind = 0.5 * rho * A * Math.pow(v,3); // available wind power
+  const pBetz = 0.593 * pWind;
+  const pReal = cp * pWind;
+  const betzRatio = (cp/0.593*100).toFixed(1);
+
+  document.getElementById('res-tsr').textContent = tsr.toFixed(2);
+  document.getElementById('res-tipspeed').textContent = tipSpeed.toFixed(1);
+  document.getElementById('res-betz').textContent = betzRatio + '%';
+  document.getElementById('res-cp').textContent = cp.toFixed(3);
+
+  const fmt = (w) => w >= 1e6 ? (w/1e6).toFixed(2)+' MW' : w >= 1000 ? (w/1000).toFixed(1)+' kW' : w.toFixed(0)+' W';
+  document.getElementById('res-pbetz').textContent = fmt(pBetz);
+  document.getElementById('res-preal').textContent = fmt(pReal);
+
+  // Blade count recommendation based on TSR
+  let bladeRec;
+  if(tsr < 2) bladeRec = '多翼（6〜12枚）— 低TSR・高トルク・低風速用';
+  else if(tsr < 4) bladeRec = '3〜5枚 — 中TSR・バランス型';
+  else if(tsr < 8) bladeRec = '3枚 — 標準的な商用風車（最も普及）';
+  else bladeRec = '1〜2枚 — 高TSR・高風速・高速回転用（騒音注意）';
+  document.getElementById('res-blades').textContent = bladeRec;
+
+  drawChart(tsr, cp);
+}
+
+function drawChart(curTSR, curCp){
+  const canvas = document.getElementById('betzChart');
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const pad={l:35,r:15,t:15,b:25};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const tsrMax=15;
+
+  // Grid
+  ctx.strokeStyle='#374151'; ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const y=pad.t+cH*(1-i/5);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    ctx.fillStyle='#9ca3af'; ctx.font='9px sans-serif'; ctx.textAlign='right';
+    ctx.fillText((i*0.12).toFixed(2), pad.l-3, y+3);
+  }
+  for(let i=0;i<=tsrMax;i+=3){
+    const x=pad.l+cW*i/tsrMax;
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,H-pad.b); ctx.stroke();
+    ctx.fillStyle='#9ca3af'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(i, x, H-5);
+  }
+
+  // Betz limit line
+  ctx.beginPath(); ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.5; ctx.setLineDash([6,3]);
+  const betzY=pad.t+cH*(1-0.593/0.6);
+  ctx.moveTo(pad.l,betzY); ctx.lineTo(W-pad.r,betzY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#ef4444'; ctx.font='9px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('ベッツ 0.593',pad.l+4,betzY-3);
+
+  // Typical Cp curve (approximate Betz-like curve)
+  ctx.beginPath(); ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2;
+  for(let tsr=0.1;tsr<=tsrMax;tsr+=0.1){
+    const cp_typ = 0.5*Math.sin(Math.PI*(tsr-1)/11)*Math.exp(-0.3*(tsr-6)*(tsr-6)/20);
+    const x=pad.l+cW*tsr/tsrMax;
+    const y=pad.t+cH*(1-Math.max(0,cp_typ)/0.6);
+    tsr<0.2?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Current point
+  const cx=pad.l+cW*Math.min(curTSR,tsrMax)/tsrMax;
+  const cy=pad.t+cH*(1-Math.min(curCp,0.6)/0.6);
+  ctx.beginPath(); ctx.fillStyle='#f59e0b'; ctx.arc(cx,cy,6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+updateCalc();
+</script>
+</body>
+</html>
